@@ -63,7 +63,10 @@ impl Row {
         let wide = self.cells[usize::from(i)].is_wide();
         self.clear_wide(i);
         self.cells[usize::from(i)].clear(attrs);
-        if i == self.cols() - if wide { 2 } else { 1 } {
+        // `wide` is read pre-erase: a 2-wide char's last column is cols() - 2.
+        // saturating_sub avoids underflow for an orphaned wide cell in a
+        // one-column row.
+        if i == self.cols().saturating_sub(if wide { 2 } else { 1 }) {
             self.wrapped = false;
         }
     }
@@ -78,8 +81,19 @@ impl Row {
     }
 
     pub fn resize(&mut self, len: u16, cell: crate::Cell) {
+        let old_len = self.cells.len();
         self.cells.resize(usize::from(len), cell);
         self.wrapped = false;
+        // When shrinking, a wide char at the new last position may have lost
+        // its continuation cell — clear it so no orphaned wide cell survives.
+        // Matches what Row::truncate already does.
+        let new_len = usize::from(len);
+        if new_len > 0 && new_len < old_len {
+            let last_cell = &mut self.cells[new_len - 1];
+            if last_cell.is_wide() {
+                last_cell.clear(*last_cell.attrs());
+            }
+        }
     }
 
     pub fn wrap(&mut self, wrap: bool) {

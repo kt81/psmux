@@ -57,6 +57,12 @@ path = "tests/issue502_altscreen_attrs.rs"
 name = "issue502_decsc_altscreen"
 path = "tests/issue502_decsc_altscreen.rs"
 
+# autotests = false above, so a file in tests/ that is not declared here is
+# compiled by nothing and silently never runs.
+[[test]]
+name = "emoji_width"
+path = "tests/emoji_width.rs"
+
 [dependencies.itoa]
 version = "1.0.15"
 
